@@ -20,6 +20,9 @@ Educational only: **no real money, no custody, no keys.**
 | Password reset | "Forgot password?" emails a single-use link that expires in 30 minutes |
 | Network card | Block height, halving countdown, block reward and mempool backlog |
 | Academy | 8 lessons incl. a Scam Dojo; server-scored quizzes with explanations and progress |
+| Readiness Coach | Investor Readiness Score (0-100) from lessons, simulated trades and risk checks; detects FOMO buying, panic selling, concentration, overtrading and fees; checklist gates "Buy for real"; optional AI coaching note |
+| Real Portfolio & Tax | Read-only tracker of real trades (CSV import from exchanges or manual entry) and watch-only Bitcoin addresses; live INR value; India crypto tax estimate (Section 115BBH: 30% + 4% cess, FIFO, no loss set-off, TDS credit) with a printable PDF report |
+| Scam Checker | Public page: paste a message, link or address for a scam-risk verdict with explained red flags, look-alike domain detection, report links (cybercrime.gov.in, 1930) and an optional AI explanation. Nothing is stored |
 | Admin | Aggregate platform stats for emails listed in `ADMIN_EMAILS` (no personal data) |
 | UX | Dark navy / Bitcoin-orange theme with light mode, responsive with a mobile menu, loading/empty/error/stale states, keyboard-accessible |
 

@@ -15,6 +15,7 @@ export default function PublicLayout() {
             <a href="/#features" className="hover:text-ink">Features</a>
             <a href="/#security" className="hover:text-ink">Security</a>
             <a href="/#faq" className="hover:text-ink">FAQ</a>
+            <Link to="/scam-check" className="hover:text-ink">Scam checker</Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />

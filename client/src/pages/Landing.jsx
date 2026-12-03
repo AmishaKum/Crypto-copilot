@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Bell, Boxes, GraduationCap, Lock, Search, ShieldAlert, ShieldCheck, Sparkles, Wallet, EyeOff, KeyRound } from "lucide-react";
+import { ArrowRight, Bell, Boxes, GraduationCap, Lock, Search, ShieldAlert, ShieldCheck, Sparkles, Wallet, EyeOff, KeyRound, Gauge, Landmark } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { money, pct, timeAgo } from "../lib/format";
 import { Badge, Skeleton, SourceTag } from "../components/ui";
@@ -11,6 +11,9 @@ const FEATURES = [
   { icon: ShieldAlert, title: "Risk simulator", text: "See what a 10%, 30% or 50% crash would do to a portfolio before it happens, with the maths shown." },
   { icon: Bell, title: "Smart alerts", text: "In-app alerts when BTC crosses your price or network fees drop below your target." },
   { icon: GraduationCap, title: "Crypto academy", text: "Short lessons, quizzes and a scam dojo that trains you to spot the tricks that cost people money." },
+  { icon: Gauge, title: "Investor Readiness Score", text: "An AI coach studies your practice trades for FOMO, panic selling and over-concentration, and tells you when you're ready for real money." },
+  { icon: Landmark, title: "Real portfolio & India tax", text: "Import your exchange history or watch a wallet, see live value in rupees, and get a Section 115BBH tax estimate as a PDF." },
+  { icon: ShieldCheck, title: "AI scam checker", text: "Paste a suspicious message, link or offer and get a risk verdict with the red flags explained. Free, no account needed." },
 ];
 
 const FAQ = [

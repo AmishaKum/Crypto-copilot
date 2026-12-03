@@ -157,3 +157,47 @@ test("portfolio shows multi-coin holdings and the Buy-for-real warning", async (
   expect(link).toHaveAttribute("href", "https://www.binance.com/en-IN/trade/ETH_USDT");
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
+
+test("public scam checker shows a verdict with red flags and help links", async () => {
+  const calls = mockApi({ overrides: { "/scam/check": { score: 85, verdict: "high", summary: "This shows several strong signs of a scam.", flags: [{ id: "guaranteed", title: "Guaranteed or risk-free returns", why: "No real investment can guarantee profit." }], links: [{ host: "binnance.com", official: null, flagged: true }], addresses: [], ai: null, help: [{ label: "Report cyber fraud (India)", url: "https://cybercrime.gov.in" }] } } });
+  renderAt("/scam-check");
+  fireEvent.change(await screen.findByLabelText("Message, link or address"), { target: { value: "Guaranteed 10% daily on binnance.com" } });
+  fireEvent.click(screen.getByRole("button", { name: /Check for scams/ }));
+  expect(await screen.findByText("High risk")).toBeInTheDocument();
+  expect(screen.getByText(/Guaranteed or risk-free returns/)).toBeInTheDocument();
+  expect(screen.getByText("Suspicious")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Report cyber fraud/ })).toHaveAttribute("href", "https://cybercrime.gov.in");
+  expect(calls.find((c) => c.url.includes("/scam/check")).init.headers["X-Requested-With"]).toBe("CryptoCopilot");
+});
+
+test("coach page shows the score, insights and checklist", async () => {
+  mockApi({ loggedIn: true, overrides: { "/coach": {
+    score: 42, level: "Learning", levelText: "You're building skills.", unlocked: false, aiAvailable: false,
+    components: [{ label: "Knowledge", max: 30, points: 10, detail: "2/8 lessons completed" }],
+    insights: [{ id: "fomo", tone: "warn", title: "FOMO buying (2×)", text: "You bought after big rises." }],
+    checklist: [{ id: "risk", label: "Run the Risk Simulator", done: false, to: "/app/risk" }],
+    recommendations: [{ text: "Run a crash scenario in the Risk Simulator", to: "/app/risk" }], stats: {},
+  } } });
+  renderAt("/app/coach");
+  expect(await screen.findByRole("img", { name: "Readiness score 42 out of 100" })).toBeInTheDocument();
+  expect(screen.getByText("FOMO buying (2×)")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Run the Risk Simulator/ })).toHaveAttribute("href", "/app/risk");
+  expect(screen.getByText(/isn't configured on this server/)).toBeInTheDocument();
+});
+
+test("Buy for real hides exchange links until the checklist is done or risks are acknowledged", async () => {
+  const holding = { coin: "ethereum", symbol: "ETH", name: "Ethereum", units: 5e7, amount: 0.5, costBasisCents: 125000, avgCostMicros: 1e6, priceMicros: 1e6, valueCents: 125000, change24hPct: 1, unrealizedPnlCents: 0, allocationPct: 10 };
+  mockApi({ loggedIn: true, overrides: {
+    "/portfolio/trades": { trades: [], curve: [] },
+    "/portfolio": { startingCashCents: 1_000_000, cashCents: 875_000, holdings: [holding], holdingsValueCents: 125_000, equityCents: 1_000_000, totalPnlCents: 0, cashPct: 87.5, realizedPnlCents: 0, unrealizedPnlCents: 0, feesPaidCents: 0, tradeCount: 1, feeBps: 10 },
+    "/market/coins": { coins: [{ id: "ethereum", name: "Ethereum", symbol: "ETH" }] },
+    "/market/watch": { items: [{ id: "ethereum", usd: 2500 }] },
+    "/coach": { score: 20, level: "Beginner", unlocked: false, checklist: [{ id: "trades", label: "Make 5 or more simulated trades", done: false, to: "/app/portfolio" }] },
+  } });
+  renderAt("/app/portfolio");
+  fireEvent.click(await screen.findByRole("button", { name: "Buy ETH for real" }));
+  expect(await screen.findByText(/Your readiness:/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Binance/ })).toBeNull();
+  fireEvent.click(screen.getByLabelText(/I understand the risks/));
+  expect(screen.getByRole("link", { name: /Binance/ })).toBeInTheDocument();
+});

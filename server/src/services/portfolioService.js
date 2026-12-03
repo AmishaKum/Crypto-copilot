@@ -80,7 +80,7 @@ function holdingsValue(p, micros) {
 
 export async function executeTrade(userId, { coin = "bitcoin", side, amount, btc, usd }) {
   if (!COINS[coin]) throw new HttpError(400, "Unsupported coin.", "VALIDATION");
-  const { micros, source, asOf } = await livePrices();
+  const { micros, raw, source, asOf } = await livePrices();
   const priceMicros = micros[coin];
   if (!priceMicros) throw new HttpError(503, `No live price for ${COINS[coin].name} right now. Try again shortly.`, "PRICE_UNAVAILABLE");
   const qty = amount ?? btc;
@@ -106,6 +106,7 @@ export async function executeTrade(userId, { coin = "bitcoin", side, amount, btc
       notionalCents: t.notional, feeCents: t.fee, realizedPnlCents: t.realized,
       cashAfterCents: updated.cashCents, unitsAfter: next.units, btcAfterSats: holdingOf(updated, "bitcoin").units,
       equityAfterCents: updated.cashCents + holdingsValue(updated, micros), priceSource: source, priceAsOf: asOf,
+      change24hPctAtTrade: raw[coin]?.change24hPct ?? null,
     });
     return { portfolio: updated, trade, micros };
   }

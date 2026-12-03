@@ -22,6 +22,13 @@ const emailLimit = () => rateLimit({
 export const forgotLimiter = emailLimit();
 export const testEmailLimiter = emailLimit();
 
+export const scamLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60_000,
+  limit: 30,
+  message: { error: "Too many checks. Please wait a while and try again.", code: "RATE_LIMITED" },
+});
+
 export const aiLimiter = rateLimit({
   ...base,
   windowMs: 60 * 60_000,

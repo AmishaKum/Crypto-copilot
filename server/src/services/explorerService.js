@@ -89,3 +89,21 @@ export async function getRecentBlocks() {
     stale: r.stale,
   };
 }
+
+export const BTC_ADDRESS_RE = /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/;
+
+/** Confirmed + unconfirmed balance of a public Bitcoin address (watch-only; no keys involved). */
+export async function getAddressBalance(address) {
+  const r = await cached(`addr-${address}`, 60_000, () => mp(`/address/${address}`));
+  const c = r.value.chain_stats || {};
+  const m = r.value.mempool_stats || {};
+  return {
+    address,
+    confirmedSats: (c.funded_txo_sum || 0) - (c.spent_txo_sum || 0),
+    pendingSats: (m.funded_txo_sum || 0) - (m.spent_txo_sum || 0),
+    txCount: (c.tx_count || 0) + (m.tx_count || 0),
+    source: "mempool.space",
+    sourceUrl: `${WEB}/address/${address}`,
+    fetchedAt: new Date(r.fetchedAt).toISOString(),
+  };
+}

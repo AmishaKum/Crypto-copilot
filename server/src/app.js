@@ -15,7 +15,10 @@ export function createApp() {
   app.set("trust proxy", 1); // correct client IPs behind Render/Vercel proxies for rate limiting
   app.use(helmet());
   app.use(cors({ origin: env.clientOrigins, credentials: true }));
-  app.use(express.json({ limit: "20kb" }));
+  // Small bodies everywhere; CSV imports of real trades may be up to 1 MB.
+  const smallJson = express.json({ limit: "20kb" });
+  const largeJson = express.json({ limit: "1100kb" });
+  app.use((req, res, next) => (req.path === "/api/real/import" ? largeJson : smallJson)(req, res, next));
   app.use(cookieParser());
   app.use("/api", apiLimiter, requireCsrfHeader);
 

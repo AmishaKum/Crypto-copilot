@@ -4,6 +4,7 @@ import Portfolio from "../models/Portfolio.js";
 import SimulatedTrade from "../models/SimulatedTrade.js";
 import { Alert, AlertEvent } from "../models/Alert.js";
 import LearningProgress from "../models/LearningProgress.js";
+import { RealTransaction, WatchAddress } from "../models/RealTransaction.js";
 import { issueToken, clearToken } from "../middleware/auth.js";
 import { HttpError } from "../utils/httpError.js";
 import { sendEmail, layout, emailConfigured } from "../services/emailService.js";
@@ -46,12 +47,13 @@ export async function removeWatch(req, res) {
 
 export async function exportData(req, res) {
   const uid = req.user._id;
-  const [portfolio, trades, alerts, alertEvents, learning] = await Promise.all([
+  const [portfolio, trades, alerts, alertEvents, learning, realTransactions, watchAddresses] = await Promise.all([
     Portfolio.findOne({ user: uid }).lean(), SimulatedTrade.find({ user: uid }).lean(), Alert.find({ user: uid }).lean(),
     AlertEvent.find({ user: uid }).lean(), LearningProgress.find({ user: uid }).lean(),
+    RealTransaction.find({ user: uid }).lean(), WatchAddress.find({ user: uid }).lean(),
   ]);
   res.setHeader("Content-Disposition", 'attachment; filename="crypto-copilot-data.json"');
-  res.json({ exportedAt: new Date().toISOString(), user: req.user.toPublic(), portfolio, trades, alerts, alertEvents, learning });
+  res.json({ exportedAt: new Date().toISOString(), user: req.user.toPublic(), portfolio, trades, alerts, alertEvents, learning, realTransactions, watchAddresses });
 }
 
 export async function deleteAccount(req, res) {
@@ -60,6 +62,7 @@ export async function deleteAccount(req, res) {
   await Promise.all([
     Portfolio.deleteMany({ user: uid }), SimulatedTrade.deleteMany({ user: uid }), Alert.deleteMany({ user: uid }),
     AlertEvent.deleteMany({ user: uid }), LearningProgress.deleteMany({ user: uid }),
+    RealTransaction.deleteMany({ user: uid }), WatchAddress.deleteMany({ user: uid }),
   ]);
   await User.deleteOne({ _id: uid });
   clearToken(res);

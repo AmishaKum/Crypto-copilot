@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard, Search, Sparkles, Wallet, ShieldAlert, Bell, GraduationCap, Settings, BarChart3, LogOut, Menu, X,
+  LayoutDashboard, Search, Sparkles, Wallet, ShieldAlert, Bell, GraduationCap, Settings, BarChart3, LogOut, Menu, X, Gauge, Landmark, ShieldCheck,
 } from "lucide-react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
@@ -15,9 +15,12 @@ export const APP_NAV = [
   { to: "/app/explorer", label: "Tx Detective", icon: Search },
   { to: "/app/assistant", label: "AI Assistant", icon: Sparkles },
   { to: "/app/portfolio", label: "Virtual Portfolio", icon: Wallet },
+  { to: "/app/coach", label: "Readiness Coach", icon: Gauge },
+  { to: "/app/real", label: "Real Portfolio & Tax", icon: Landmark },
   { to: "/app/risk", label: "Risk Simulator", icon: ShieldAlert },
   { to: "/app/alerts", label: "Alerts", icon: Bell },
   { to: "/app/academy", label: "Academy", icon: GraduationCap },
+  { to: "/app/scam-check", label: "Scam Checker", icon: ShieldCheck },
   { to: "/app/settings", label: "Settings", icon: Settings },
 ];
 

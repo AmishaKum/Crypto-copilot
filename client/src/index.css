@@ -41,3 +41,9 @@
 
 /* Grid/flex children default to min-width:auto, which lets wide content overflow on phones. */
 .grid > *, .flex-1 { min-width: 0; }
+
+/* Printable tax report: plain white page, no app chrome */
+@media print {
+  body { background: #fff !important; color: #0f172a; }
+  @page { margin: 14mm; }
+}

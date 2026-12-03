@@ -80,3 +80,28 @@ export const askSchema = z.object({
 });
 
 export const quizSchema = z.object({ answers: z.array(z.number().int().min(0).max(10)).max(20) });
+
+export const scamSchema = z.object({
+  text: z.string().trim().min(3, "Paste a message, link or address to check").max(3000, "must be under 3000 characters"),
+  explain: z.boolean().default(false),
+});
+
+const money = z.coerce.number().min(0).max(1e12).finite();
+export const realTxSchema = z.object({
+  date: z.coerce.date().refine((d) => d <= new Date(Date.now() + 86_400_000), "can't be in the future"),
+  type: z.enum(["buy", "sell"]),
+  symbol: z.string().trim().regex(/^[A-Za-z0-9]{1,12}$/, "must be a coin symbol like BTC"),
+  quantity: z.coerce.number().positive("must be greater than 0").max(1e12),
+  price: money.optional(),
+  total: money.optional(),
+  fee: money.default(0),
+  tds: money.default(0),
+  exchange: z.string().trim().max(40).optional(),
+  note: z.string().trim().max(200).optional(),
+}).strict().refine((t) => t.price != null || t.total != null, "Enter the price or the total");
+export const csvImportSchema = z.object({ csv: z.string().min(10, "The file is empty").max(1_000_000, "File is too large (max 1 MB)") });
+export const watchAddressSchema = z.object({
+  address: z.string().trim().regex(/^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/, "must be a valid Bitcoin address"),
+  label: z.string().trim().max(40).optional(),
+});
+export const confirmDeleteSchema = z.object({ confirm: z.literal("DELETE") });

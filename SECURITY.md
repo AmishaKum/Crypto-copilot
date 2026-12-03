@@ -21,6 +21,11 @@
 - [x] `npm audit --omit=dev`: 0 vulnerabilities (dev-only Tailwind v3 advisories remain)
 - [x] Account deletion removes all user data; data export available
 
+- [x] Real Portfolio is read-only: no exchange logins, API keys or private keys are accepted; watch-only addresses use public data
+- [x] CSV imports limited to 1 MB / 2,000 rows per file and 5,000 records per user; duplicate rows rejected by a unique hash
+- [x] Scam Checker stores nothing, redacts emails/phone numbers before any AI call, refuses seed phrases, 30 checks/hour per IP
+- [x] AI coaching sends only scores and aggregate counts (no name, email or trades)
+
 ## Before going public
 - [ ] Rotate any credential that was ever shared in chat or committed anywhere (e.g. the MongoDB password)
 - [ ] Set `JWT_SECRET` (32+ random chars) and `NODE_ENV=production` on the host

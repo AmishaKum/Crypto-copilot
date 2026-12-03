@@ -15,6 +15,7 @@ const tradeSchema = new mongoose.Schema(
     btcAfterSats: Number,
     unitsAfter: Number,
     equityAfterCents: Number,
+    change24hPctAtTrade: Number, // coin's 24h move when the trade was made (used by the coach)
     priceSource: String,
     priceAsOf: Date,
   },

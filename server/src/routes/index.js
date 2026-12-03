@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../middleware/validate.js";
 import { requireAuth, optionalAuth, requireAdmin, requireDb } from "../middleware/auth.js";
-import { authLimiter, aiLimiter, forgotLimiter, testEmailLimiter } from "../middleware/rateLimits.js";
+import { authLimiter, aiLimiter, forgotLimiter, testEmailLimiter, scamLimiter } from "../middleware/rateLimits.js";
 import * as s from "../validation/schemas.js";
 import * as auth from "../controllers/authController.js";
 import * as users from "../controllers/userController.js";
@@ -13,6 +13,9 @@ import * as alerts from "../controllers/alertController.js";
 import * as assistant from "../controllers/assistantController.js";
 import * as academy from "../controllers/academyController.js";
 import * as admin from "../controllers/adminController.js";
+import * as scam from "../controllers/scamController.js";
+import * as coach from "../controllers/coachController.js";
+import * as real from "../controllers/realController.js";
 
 const r = Router();
 const authed = [requireDb, requireAuth];
@@ -28,7 +31,8 @@ r.get("/market/network", market.network);
 r.get("/explorer/tx/:txid", validate(s.txParamSchema, "params"), explorer.tx);
 r.get("/explorer/block/:query", validate(s.blockParamSchema, "params"), explorer.block);
 r.get("/explorer/blocks", explorer.recentBlocks);
-r.post("/risk/simulate", validate(s.riskSchema), risk.simulate);
+r.post("/risk/simulate", optionalAuth, validate(s.riskSchema), risk.simulate);
+r.post("/scam/check", scamLimiter, validate(s.scamSchema), scam.check);
 r.get("/assistant/status", assistant.status);
 
 // Auth
@@ -73,6 +77,21 @@ r.post("/assistant/chat", ...authed, aiLimiter, validate(s.askSchema), assistant
 r.get("/academy/lessons", optionalAuth, academy.list);
 r.get("/academy/lessons/:id", academy.get);
 r.post("/academy/lessons/:id/submit", ...authed, validate(s.quizSchema), academy.submit);
+
+// Investor Readiness Score + AI coach
+r.get("/coach", ...authed, coach.get);
+r.post("/coach/advice", ...authed, aiLimiter, coach.advice);
+
+// Real portfolio tracker + India tax estimate (read-only records; no funds or keys)
+r.get("/real/template.csv", real.template);
+r.get("/real/summary", ...authed, real.summary);
+r.get("/real/transactions", ...authed, real.list);
+r.post("/real/transactions", ...authed, validate(s.realTxSchema), real.add);
+r.post("/real/import", ...authed, validate(s.csvImportSchema), real.importCsv);
+r.delete("/real/transactions/:id", ...authed, validate(s.idParamSchema, "params"), real.remove);
+r.post("/real/transactions/delete-all", ...authed, validate(s.confirmDeleteSchema), real.removeAll);
+r.post("/real/addresses", ...authed, validate(s.watchAddressSchema), real.addAddress);
+r.delete("/real/addresses/:id", ...authed, validate(s.idParamSchema, "params"), real.removeAddress);
 
 // Admin (aggregate stats only)
 r.get("/admin/stats", ...authed, requireAdmin, admin.stats);

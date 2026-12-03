@@ -21,6 +21,10 @@ const Academy = lazy(() => import("./pages/Academy"));
 const Lesson = lazy(() => import("./pages/Lesson"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Coach = lazy(() => import("./pages/Coach"));
+const RealPortfolio = lazy(() => import("./pages/RealPortfolio"));
+const TaxReport = lazy(() => import("./pages/TaxReport"));
+const ScamCheck = lazy(() => import("./pages/ScamCheck"));
 
 export default function App() {
   return (
@@ -32,9 +36,11 @@ export default function App() {
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="legal/:doc" element={<Legal />} />
+        <Route path="scam-check" element={<Suspense fallback={<FullPageLoader />}><ScamCheck publicPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="app" element={<RequireAuth />}>
+        <Route path="real/report" element={<Suspense fallback={<FullPageLoader />}><TaxReport /></Suspense>} />
         <Route element={<Suspense fallback={<FullPageLoader />}><AppLayout /></Suspense>}>
           <Route index element={<Dashboard />} />
           <Route path="explorer" element={<Explorer />} />
@@ -45,6 +51,9 @@ export default function App() {
           <Route path="academy" element={<Academy />} />
           <Route path="academy/:id" element={<Lesson />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="coach" element={<Coach />} />
+          <Route path="real" element={<RealPortfolio />} />
+          <Route path="scam-check" element={<ScamCheck />} />
           <Route element={<RequireAdmin />}><Route path="admin" element={<Admin />} /></Route>
           <Route path="*" element={<NotFound />} />
         </Route>

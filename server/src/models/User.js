@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     },
     watchlist: { type: [String], default: ["bitcoin"] },
     lastLoginAt: Date,
+    stats: { riskRuns: { type: Number, default: 0 } },
     // Password reset: only a SHA-256 hash of the emailed token is stored.
     resetTokenHash: { type: String, select: false },
     resetTokenExpires: { type: Date, select: false },
