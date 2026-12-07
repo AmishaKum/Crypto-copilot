@@ -95,15 +95,51 @@ export async function ask({ message, history, portfolioSummary, txid }) {
   if (looksLikeSecret(message)) {
     throw new HttpError(400, "That looks like a seed phrase or private key. It was NOT sent. Never share it with anyone or any app.", "SECRET_DETECTED");
   }
-  consumeDailyQuota();
   const { evidence, missing, dataQuality } = await gatherEvidence({ portfolioSummary, txid });
+  const base = { evidence, missing, dataQuality, provider: status.provider, generatedAt: new Date().toISOString() };
+  try {
+    consumeDailyQuota();
+  } catch (e) {
+    return { ...base, model: status.model, answer: fallbackAnswer(message, evidence, missing, e.message), fallback: true, aiError: { code: e.code, message: e.message } };
+  }
   const dataBlock = `DATA (retrieved ${new Date().toISOString()}):\n${evidence
     .map((e) => `- ${e.label}: ${typeof e.value === "object" ? JSON.stringify(e.value) : e.value} [source: ${e.source}, as of ${e.asOf}${e.stale ? ", STALE" : ""}]`)
     .join("\n") || "- none"}\nMISSING: ${missing.join("; ") || "none"}`;
 
   const messages = [...history, { role: "user", content: `${dataBlock}\n\nQUESTION: ${message}` }];
   const provider = PROVIDERS[env.aiProvider];
-  const answer = await provider.complete.call(provider, { apiKey: env.aiApiKey, model: status.model, system: SYSTEM, messages, maxTokens: 900 });
-  if (!answer.trim()) throw new HttpError(502, "The AI provider returned an empty answer. Please try again.", "AI_ERROR");
-  return { answer, evidence, missing, dataQuality, provider: status.provider, model: aiStatus().model, generatedAt: new Date().toISOString() };
+  try {
+    const answer = await provider.complete.call(provider, { apiKey: env.aiApiKey, model: status.model, system: SYSTEM, messages, maxTokens: 900 });
+    if (!answer.trim()) throw new HttpError(502, "The AI provider returned an empty answer. Please try again.", "AI_ERROR");
+    return { ...base, answer, model: aiStatus().model };
+  } catch (e) {
+    // The AI failed, but the live data is still useful: answer from it and say exactly why the AI wasn't used.
+    console.warn(`[ai] answering from live data only: ${e.code || "ERROR"} ${e.message}`);
+    return { ...base, model: aiStatus().model, answer: fallbackAnswer(message, evidence, missing, e.message), fallback: true, aiError: { code: e.code || "AI_ERROR", message: e.message } };
+  }
+}
+
+const num = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v);
+
+/** A plain, data-only answer used when the AI provider can't be reached. No speculation. */
+export function fallbackAnswer(question, evidence, missing, reason) {
+  const get = (label) => evidence.find((e) => e.label.startsWith(label));
+  const q = question.toLowerCase();
+  const lines = [`**The AI is unavailable right now**, so here is the live data instead. Reason: ${reason}`, "", "**What the data shows**"];
+  for (const e of evidence) if (typeof e.value !== "object") lines.push(`- ${e.label}: ${num(e.value)} (${e.source}${e.stale ? ", stale" : ""})`);
+  if (!evidence.length) lines.push("- No live data could be loaded either. Check your internet connection.");
+  const fees = get("Fee rates");
+  if (fees && /fee|send|cheap|expensive|transfer|transaction/.test(q)) {
+    const fastest = Number(String(fees.value).split("/")[0]);
+    const level = fastest >= 50 ? "high" : fastest >= 10 ? "moderate" : "low";
+    lines.push("", "**Explanation**", `Next-block fees are about ${fastest} sat/vB, which is ${level}. A typical transaction (~141 vB) would cost about ${(fastest * 141).toLocaleString("en-US")} sats. Choosing a slower confirmation target lowers the fee.`);
+  }
+  const change = get("24h change");
+  if (change && /price|move|up|down|today|market|btc|bitcoin|rise|fall|drop/.test(q)) {
+    const c = Number(change.value);
+    lines.push("", "**Explanation**", `Bitcoin is ${c >= 0 ? "up" : "down"} ${Math.abs(c).toFixed(2)}% over 24 hours. The data can't confirm why it moved; common drivers include market sentiment, large trades and news.`);
+  }
+  if (missing.length) lines.push("", `**Missing:** ${missing.join("; ")}`);
+  lines.push("", "Ask again in a minute, or ask the server owner to check AI_API_KEY (run `npm run ai:check`).");
+  return lines.join("\n");
 }

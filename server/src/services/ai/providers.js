@@ -10,14 +10,27 @@ async function call(url, init, name) {
   } catch {
     throw new HttpError(503, `Could not reach the AI provider (${name}). Please try again.`, "AI_UNAVAILABLE");
   }
-  if (res.status === 429) throw new HttpError(503, "The AI provider's free quota or rate limit was reached. Try again later.", "AI_QUOTA");
-  if (res.status === 401 || res.status === 403) throw new HttpError(503, "The AI provider rejected the server's API key. Check AI_API_KEY.", "AI_AUTH");
+  if (res.ok) return res.json();
+
+  // Read the provider's own error message (it never contains our key) so the user sees the real reason.
+  let detail = "";
+  try {
+    const body = await res.text();
+    try { detail = JSON.parse(body)?.error?.message || ""; } catch { detail = body; }
+  } catch { /* ignore */ }
+  detail = String(detail).replace(/\s+/g, " ").replace(/(key=)[^&\s]+/gi, "$1***").slice(0, 220);
+  console.warn(`[ai] ${name} HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
+  const why = detail ? ` (${name} says: ${detail})` : "";
+
+  if (res.status === 429) throw new HttpError(503, `The AI provider's free quota or rate limit was reached. Try again later.${why}`, "AI_QUOTA");
+  if (res.status === 401 || res.status === 403 || (res.status === 400 && /api[ _-]?key|API_KEY_INVALID|permission|unauthori/i.test(detail))) {
+    throw new HttpError(503, `The AI provider rejected the server's API key. Create a new key at aistudio.google.com/apikey and put it in AI_API_KEY.${why}`, "AI_AUTH");
+  }
   if ([500, 502, 503, 504].includes(res.status)) {
     throw new HttpError(503, `${name} is busy or temporarily unavailable right now. Please try again in a minute.`, "AI_OVERLOADED");
   }
-  if (res.status === 404) throw new HttpError(502, `The AI model was not found on ${name}. Set AI_MODEL in server/.env to a current model name.`, "AI_MODEL_NOT_FOUND");
-  if (!res.ok) throw new HttpError(502, `The AI provider returned an error (${res.status}).`, "AI_ERROR");
-  return res.json();
+  if (res.status === 404) throw new HttpError(502, `The AI model was not found on ${name}. Set AI_MODEL in server/.env to a current model name.${why}`, "AI_MODEL_NOT_FOUND");
+  throw new HttpError(502, `The AI provider returned an error (${res.status}).${why}`, "AI_ERROR");
 }
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
@@ -72,12 +85,18 @@ const gemini = {
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
           // Newer Gemini models count internal "thinking" toward this limit, so leave headroom.
-          generationConfig: { maxOutputTokens: Math.max(maxTokens, 2048), temperature: 0.3 },
+          generationConfig: { maxOutputTokens: Math.max(maxTokens, 4096), temperature: 0.3 },
         }),
       },
       "Gemini"
     );
-    return (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    const cand = data.candidates?.[0];
+    const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (!text.trim()) {
+      const reason = data.promptFeedback?.blockReason || cand?.finishReason || "no text";
+      throw new HttpError(502, `Gemini returned no answer (${reason}). Try rephrasing the question.`, "AI_ERROR");
+    }
+    return text;
   },
   async generateWithRetry(opts) {
     for (let i = 0; ; i++) {

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node src/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ai:check": "node --env-file-if-exists=.env scripts/check-ai.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

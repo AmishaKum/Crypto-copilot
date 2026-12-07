@@ -39,7 +39,7 @@ export const simplePrices = (btc = 50_000, overrides = {}) => ({
 });
 export const feesBody = { fastestFee: 20, halfHourFee: 15, hourFee: 10, economyFee: 5, minimumFee: 1 };
 
-const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body, text: async () => String(body) });
+const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
 
 /** Routes mocked fetch calls by URL substring. Values: body, or [status, body], or a function(url, init). */
 export function mockUpstream(routes) {

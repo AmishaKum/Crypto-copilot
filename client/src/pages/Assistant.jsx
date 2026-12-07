@@ -47,7 +47,7 @@ function Evidence({ m }) {
           {m.missing.map((x) => <li key={x} className="text-amber-600 dark:text-amber-400">Missing: {x}</li>)}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-muted">Generated {timeAgo(m.generatedAt)} by {m.provider} ({m.model}). AI can be wrong. Not financial advice.</p>
+      <p className="mt-2 text-[11px] text-muted">{m.fallback ? `Answered from live data only because the AI was unavailable (${m.aiError?.code || "error"}).` : `Generated ${timeAgo(m.generatedAt)} by ${m.provider} (${m.model}). AI can be wrong.`} Not financial advice.</p>
     </div>
   );
 }
@@ -113,7 +113,7 @@ export default function Assistant() {
                   {m.role === "user" ? <User size={15} /> : <Bot size={15} />}
                 </span>
                 <div className={cx("max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed", m.role === "user" ? "bg-btc/10" : "border border-line")}>
-                  {m.role === "user" ? m.content : <><div className="space-y-1 text-muted"><Rich text={m.content} /></div><Evidence m={m.meta} /></>}
+                  {m.role === "user" ? m.content : <>{m.meta.fallback && <p className="mb-2 inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">AI unavailable: live data only</p>}<div className="space-y-1 text-muted"><Rich text={m.content} /></div><Evidence m={m.meta} /></>}
                 </div>
               </div>
             ))}

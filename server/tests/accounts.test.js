@@ -239,10 +239,13 @@ describe("AI assistant", () => {
         .send({ message: "abandon ability able about above absent absorb abstract absurd abuse access accident" });
       expect(secret.body.code).toBe("SECRET_DETECTED");
 
-      mockUpstream({ generativelanguage: [429, {}] });
-      const q = await agent.post("/api/assistant/chat").set(H).send({ message: "What is a block?" });
-      expect(q.status).toBe(503);
-      expect(q.body.code).toBe("AI_QUOTA");
+      mockUpstream({ "/v1/fees": feesBody, generativelanguage: [429, { error: { message: "Quota exceeded for metric generate_content_free_tier_requests" } }] });
+      const q = await agent.post("/api/assistant/chat").set(H).send({ message: "Are fees high?" });
+      expect(q.status).toBe(200);
+      expect(q.body).toMatchObject({ fallback: true, aiError: { code: "AI_QUOTA" } });
+      expect(q.body.aiError.message).toMatch(/Quota exceeded/);
+      expect(q.body.answer).toMatch(/AI is unavailable/);
+      expect(q.body.answer).toMatch(/18 sat\/vB|20 sat\/vB|sat\/vB/);
     } finally {
       env.aiApiKey = "";
     }
@@ -322,7 +325,7 @@ describe("Gemini overloaded fallback", () => {
       expect(f.mock.calls.filter(([u]) => String(u).includes("gemini-busy-flash:generateContent")).length).toBe(3); // 1 try + 2 retries
     } finally { Object.assign(env, { aiApiKey: "", aiModel: "" }); }
   });
-  it("shows a clear message when every model is busy", async () => {
+  it("falls back to a live-data answer with a clear reason when every model is busy", async () => {
     const { PROVIDERS, resetGeminiState } = await import("../src/services/ai/providers.js");
     resetGeminiState();
     PROVIDERS.gemini.retryDelaysMs = [1];
@@ -331,9 +334,9 @@ describe("Gemini overloaded fallback", () => {
       const { agent } = await loginAgent();
       mockUpstream({ "/coins/bitcoin?": coingeckoCoin(), "/v1/fees": feesBody, ":generateContent": [503, {}] });
       const r = await agent.post("/api/assistant/chat").set(H).send({ message: "fees?" });
-      expect(r.status).toBe(503);
-      expect(r.body.code).toBe("AI_OVERLOADED");
-      expect(r.body.error).toMatch(/busy or temporarily unavailable/);
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ fallback: true, aiError: { code: "AI_OVERLOADED" } });
+      expect(r.body.aiError.message).toMatch(/busy or temporarily unavailable/);
     } finally { Object.assign(env, { aiApiKey: "", aiModel: "" }); }
   });
 });
@@ -383,5 +386,38 @@ describe("multi-coin virtual trading", () => {
     expect(p.btcSats).toBe(10_000_000);
     expect(p.holdings[0]).toMatchObject({ coin: "bitcoin", costBasisCents: 500_000 });
     expect((await agent.post("/api/portfolio/trades").set(H).send({ side: "sell", btc: 0.05 })).status).toBe(201);
+  });
+});
+
+describe("AI error details", () => {
+  it("reports an invalid Gemini key with Google's own message and still answers from live data", async () => {
+    const { resetGeminiState } = await import("../src/services/ai/providers.js");
+    resetGeminiState();
+    Object.assign(env, { aiApiKey: "AQ.bad-key", aiProvider: "gemini", aiModel: "gemini-test-flash" });
+    try {
+      const { agent } = await loginAgent();
+      mockUpstream({
+        "/coins/bitcoin?": coingeckoCoin(60_000), "/v1/fees": feesBody,
+        generateContent: [400, { error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } }],
+      });
+      const r = await agent.post("/api/assistant/chat").set(H).send({ message: "What does today's BTC price data show?" });
+      expect(r.status).toBe(200);
+      expect(r.body.aiError.code).toBe("AI_AUTH");
+      expect(r.body.aiError.message).toMatch(/API key not valid/);
+      expect(r.body.answer).toMatch(/BTC price \(USD\): 60,000/);
+      expect(r.body.answer).toMatch(/up 1\.50%/);
+      expect(JSON.stringify(r.body)).not.toMatch(/AQ\.bad-key/);
+    } finally { Object.assign(env, { aiApiKey: "", aiModel: "" }); }
+  });
+  it("explains empty Gemini answers instead of failing silently", async () => {
+    const { resetGeminiState } = await import("../src/services/ai/providers.js");
+    resetGeminiState();
+    Object.assign(env, { aiApiKey: "k", aiProvider: "gemini", aiModel: "gemini-test-flash" });
+    try {
+      const { agent } = await loginAgent();
+      mockUpstream({ "/coins/bitcoin?": coingeckoCoin(), "/v1/fees": feesBody, generateContent: { candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ thought: true, text: "…" }] } }] } });
+      const r = await agent.post("/api/assistant/chat").set(H).send({ message: "Explain confirmations" });
+      expect(r.body.aiError.message).toMatch(/MAX_TOKENS/);
+    } finally { Object.assign(env, { aiApiKey: "", aiModel: "" }); }
   });
 });

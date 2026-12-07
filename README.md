@@ -72,6 +72,11 @@ What works without which setting:
 | `COINGECKO_API_KEY` | Uses CoinGecko's keyless access if available; a free Demo key is recommended for higher, more reliable limits |
 | Internet access to CoinGecko/mempool.space | UI shows "temporarily unavailable"; trading pauses rather than using a fake price |
 
+### Check the AI setup
+Run `npm run ai:check` from the project folder. It checks the key, lists the Gemini models your key can use and sends a test
+request, printing Google's exact error if something is wrong. If the AI is unavailable, the assistant still answers from live
+market data and shows the reason.
+
 ### Free AI key
 - **Gemini** (default): create a key in Google AI Studio, then set `AI_PROVIDER=gemini` and `AI_API_KEY=...`. Free-tier quotas change often and are per project; check your quota in AI Studio. `AI_DAILY_LIMIT` keeps usage under it.
 - **Anthropic**: `AI_PROVIDER=anthropic`, `AI_API_KEY=...` (paid usage).
