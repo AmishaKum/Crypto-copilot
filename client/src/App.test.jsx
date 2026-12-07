@@ -201,3 +201,21 @@ test("Buy for real hides exchange links until the checklist is done or risks are
   fireEvent.click(screen.getByLabelText(/I understand the risks/));
   expect(screen.getByRole("link", { name: /Binance/ })).toBeInTheDocument();
 });
+
+test("assistant shows the answer after sending (no crash when scrollIntoView returns a Promise)", async () => {
+  // Newer browsers return a Promise here; an effect that returned it used to blank the page.
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = () => Promise.resolve();
+  try {
+    mockApi({ loggedIn: true, overrides: {
+      "/assistant/status": { configured: true, provider: "gemini", model: "gemini-flash-latest" },
+      "/assistant/chat": { answer: "**What the data shows**\nFees are moderate.", evidence: [], missing: [], dataQuality: "high", provider: "gemini", model: "gemini-flash-latest", generatedAt: new Date().toISOString() },
+    } });
+    renderAt("/app/assistant");
+    fireEvent.click(await screen.findByText("Are network fees high or low right now?"));
+    expect(await screen.findByText("Fees are moderate.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bitcoin assistant" })).toBeInTheDocument();
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+});

@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useApi } from "../lib/useApi";
 import { cx } from "./ui";
 import { FullPageLoader } from "./RouteGuards";
+import ErrorBoundary from "./ErrorBoundary";
 
 export const APP_NAV = [
   { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -42,7 +43,9 @@ export default function AppLayout() {
   const unread = useApi("/alerts/unread", { refreshMs: 60_000 }).data?.unread ?? 0;
   const location = useLocation();
   const navigate = useNavigate();
-  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
 
   const signOut = async () => { await logout(); navigate("/"); };
   const userBox = (
@@ -86,7 +89,7 @@ export default function AppLayout() {
       )}
 
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        <Suspense fallback={<FullPageLoader />}><Outlet /></Suspense>
+        <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<FullPageLoader />}><Outlet /></Suspense></ErrorBoundary>
         <p className="mt-10 text-[11px] text-muted">Educational tool, not financial advice. Simulated money only. Never share your seed phrase.</p>
       </main>
     </div>

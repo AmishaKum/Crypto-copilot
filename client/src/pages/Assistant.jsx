@@ -63,7 +63,10 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const endRef = useRef(null);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [messages, busy]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and React treats an effect's return value as a cleanup function.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages, busy]);
 
   async function send(text) {
     const message = (text ?? input).trim();

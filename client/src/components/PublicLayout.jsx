@@ -2,6 +2,7 @@ import { Link, Outlet } from "react-router-dom";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 import Footer from "./Footer";
+import ErrorBoundary from "./ErrorBoundary";
 import { useAuth } from "../context/AuthContext";
 
 export default function PublicLayout() {
@@ -30,7 +31,7 @@ export default function PublicLayout() {
           </div>
         </div>
       </header>
-      <main className="flex-1"><Outlet /></main>
+      <main className="flex-1"><ErrorBoundary><Outlet /></ErrorBoundary></main>
       <Footer />
     </div>
   );
